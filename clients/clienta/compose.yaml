@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16
+    container_name: clienta-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - clienta_db_data:/var/lib/postgresql/data
+    networks:
+      - clienta_net
+
+  odoo:
+    image: odoo:18.0
+    container_name: clienta-odoo
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      HOST: db
+      USER: ${POSTGRES_USER}
+      PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - clienta_odoo_data:/var/lib/odoo
+    networks:
+      - clienta_net
+      - traefik_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik_net"
+      - "traefik.http.routers.clienta.rule=Host(`clienta.localhost`)"
+      - "traefik.http.routers.clienta.entrypoints=web"
+      - "traefik.http.services.clienta.loadbalancer.server.port=8069"
+
+volumes:
+  clienta_db_data:
+  clienta_odoo_data:
+
+networks:
+  clienta_net:
+    name: clienta_net
+    internal: true
+  traefik_net:
+    external: true
